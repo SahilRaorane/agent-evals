@@ -1,0 +1,8 @@
+{
+  "model": "qwen2.5:7b",
+  "messages": [
+    {"role": "system", "content": "You are a concise financial analyst."},
+    {"role": "user", "content": "What does EBITDA stand for?"}
+  ],
+  "temperature": 0
+}

@@ -1,0 +1,13 @@
+provider: ollama
+
+providers:
+  ollama:
+    api_base: http://localhost:11434
+    agent_model: ollama_chat/qwen2.5:7b
+    judge_model: ollama_chat/llama3.1:8b
+    embed_model: ollama/nomic-embed-text
+  gemini:
+    key_env: GEMINI_API_KEY
+    agent_model: gemini/<current-flash-model>
+    judge_model: gemini/<current-flash-model>
+    embed_model: gemini/<current-embedding-model>

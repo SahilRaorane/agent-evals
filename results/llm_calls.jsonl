@@ -1,0 +1,2 @@
+{"ts": 1798451102.2085397, "kind": "chat", "role": "agent", "model": "ollama_chat/qwen2.5:7b", "tokens_in": 35, "tokens_out": 112, "latency_s": 72.664}
+{"ts": 1798451622.3432157, "kind": "chat", "role": "agent", "model": "ollama_chat/qwen2.5:7b", "tokens_in": 1443, "tokens_out": 7, "latency_s": 16.106}

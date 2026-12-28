@@ -1,0 +1,34 @@
+[project]
+name = "coding"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Sahil Raorane", email = "sraorane1@hawk.iit.edu" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb>=1.5.9",
+    "langchain-text-splitters>=1.2.0",
+    "litellm>=1.113.1",
+    "openai>=3.66.0",
+    "pypdf>=7.3.1",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "requests>=2.34.2",
+    "tenacity>=9.2.1",
+]
+
+[project.scripts]
+coding = "coding:main"
+
+[build-system]
+requires = ["uv_build>=0.13.14,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.7",
+]
