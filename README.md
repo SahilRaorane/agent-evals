@@ -9,15 +9,6 @@ open-weight models through [Ollama](https://ollama.com), so it costs $0 to run.
 
 > Status: work in progress. Built in public over 7 days.
 
-## Roadmap
-
-- [x] Day 1: provider-agnostic LLM layer, 10-K corpus, vector index, ask script
-- [ ] Day 2: LangGraph agent with two variants + test set
-- [ ] Day 3: async runner, rule-based scorers
-- [ ] Day 4: LLM-as-judge (calibrated against human labels) + significance tests
-- [ ] Day 5: GitHub Actions gate that blocks regressions on PRs
-- [ ] Day 6: DuckDB warehouse, dbt models, Streamlit dashboard
-- [ ] Day 7: demo video and write-up
 
 ## What works today
 
