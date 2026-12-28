@@ -1,5 +1,5 @@
 [project]
-name = "coding"
+name = "agent-evals"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.scripts]
-coding = "coding:main"
+agent-evals = "agent_evals:main"
 
 [build-system]
 requires = ["uv_build>=0.13.14,<0.14.0"]
