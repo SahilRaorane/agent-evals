@@ -12,3 +12,5 @@ wheels/
 data/pdfs/
 data/index/
 .cache/
+.ruff_cache/
+results/llm_calls.jsonl
