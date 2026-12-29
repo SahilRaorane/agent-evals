@@ -18,6 +18,7 @@ def main() -> None:
     print("retrieved:", [c["id"] for c in out["contexts"]])
     print("cited:    ", out["cited_ids"])
     print("supported:", out.get("supported", "n/a (no self-check)"))
+    print("draft:    ", out.get("draft_answer", "-"))
     print(
         f"tokens:    {out['tokens_in']} in / {out['tokens_out']} out, {out['latency_s']}s"
     )

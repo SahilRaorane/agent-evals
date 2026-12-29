@@ -9,6 +9,7 @@ from typing import TypedDict
 
 import chromadb
 from langgraph.graph import END, START, StateGraph
+from rank_bm25 import BM25Okapi
 
 from agent_evals.llm import chat, embed
 
@@ -21,18 +22,21 @@ class AgentConfig:
     name: str
     top_k: int
     self_check: bool
+    hybrid: bool = False
 
 
 VARIANTS = {
     "baseline": AgentConfig("baseline", top_k=5, self_check=True),
     "lean": AgentConfig("lean", top_k=2, self_check=False),
+    "hybrid": AgentConfig("hybrid", top_k=8, self_check=True, hybrid=True),
 }
 
 
 class State(TypedDict, total=False):
     question: str
-    contexts: list[dict]  # each: id, doc_name, page, text
+    contexts: list[dict]
     answer: str
+    draft_answer: str  # the answer before the self-check overrode it
     cited_ids: list[str]
     supported: bool
     tokens_in: int
@@ -55,20 +59,102 @@ def collection():
     return chromadb.PersistentClient(path="data/index").get_collection("filings")
 
 
+TOKEN = re.compile(r"[a-z]+|\d+")  # split letters from digits: "fy2018" -> "fy", "2018"
+STOPWORDS = {
+    "a",
+    "an",
+    "and",
+    "are",
+    "as",
+    "at",
+    "by",
+    "did",
+    "do",
+    "does",
+    "for",
+    "fy",
+    "how",
+    "in",
+    "is",
+    "it",
+    "its",
+    "much",
+    "of",
+    "on",
+    "s",
+    "the",
+    "to",
+    "was",
+    "were",
+    "what",
+    "which",
+    "with",
+}
+
+
+def tokenize(text: str) -> list[str]:
+    return [t for t in TOKEN.findall(text.lower()) if t not in STOPWORDS]
+
+
+def to_context(chunk_id: str, text: str, meta: dict) -> dict:
+    return {
+        "id": chunk_id,
+        "doc_name": meta["doc_name"],
+        "page": meta["page"],
+        "text": text,
+    }
+
+
+def vector_search(question: str, n: int) -> list[dict]:
+    hits = collection().query(
+        query_embeddings=embed([f"search_query: {question}"]), n_results=n
+    )
+    return [
+        to_context(i, d, m)
+        for i, d, m in zip(
+            hits["ids"][0], hits["documents"][0], hits["metadatas"][0], strict=True
+        )
+    ]
+
+
+@lru_cache(maxsize=1)
+def bm25_index():
+    data = collection().get(include=["documents", "metadatas"])
+    return BM25Okapi([tokenize(d) for d in data["documents"]]), data
+
+
+def keyword_search(question: str, n: int) -> list[dict]:
+    bm25, data = bm25_index()
+    scores = bm25.get_scores(tokenize(question))
+    best = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:n]
+    return [
+        to_context(data["ids"][i], data["documents"][i], data["metadatas"][i])
+        for i in best
+    ]
+
+
+def fuse(result_lists: list[list[dict]], k: int) -> list[dict]:
+    """Reciprocal rank fusion: a chunk ranked high in either list rises to the top."""
+    scores: dict[str, float] = {}
+    by_id: dict[str, dict] = {}
+    for results in result_lists:
+        for rank, c in enumerate(results):
+            scores[c["id"]] = scores.get(c["id"], 0.0) + 1 / (60 + rank)
+            by_id[c["id"]] = c
+    return [by_id[i] for i in sorted(scores, key=scores.get, reverse=True)[:k]]
+
+
 def format_context(contexts: list[dict]) -> str:
     return "\n\n".join(f"[{c['id']}]\n{c['text']}" for c in contexts)
 
 
 def build_graph(cfg: AgentConfig):
     def retrieve(state: State) -> State:
-        query = embed([f"search_query: {state['question']}"])
-        hits = collection().query(query_embeddings=query, n_results=cfg.top_k)
-        contexts = [
-            {"id": i, "doc_name": m["doc_name"], "page": m["page"], "text": d}
-            for i, d, m in zip(
-                hits["ids"][0], hits["documents"][0], hits["metadatas"][0], strict=True
-            )
-        ]
+        q = state["question"]
+        if cfg.hybrid:
+            contexts = fuse([vector_search(q, 20), keyword_search(q, 20)], cfg.top_k)
+        else:
+            contexts = vector_search(q, cfg.top_k)
         return {"contexts": contexts}
 
     def answer(state: State) -> State:
@@ -112,6 +198,7 @@ def build_graph(cfg: AgentConfig):
             "tokens_out": state["tokens_out"] + r.tokens_out,
         }
         if not supported:
+            update["draft_answer"] = state["answer"]
             update["answer"] = NOT_FOUND
         return update
 
